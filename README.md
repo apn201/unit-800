@@ -10,6 +10,8 @@ This is a functional product, not a visual mockup. It includes the timed round s
 
 The operator console persists only local settings and an aggregate round summary (no raw chat or viewer IDs). It also includes an expanded exact-match English catalog, named deterministic triggers (`!leeroy`, `!xyzzy`, `!sudo`, `!gg`, `!skillissue`), recent-modifier avoidance, live duration controls, and a broadcaster-vote toggle. The complete catalog remains deliberately undisclosed on the public HUD.
 
+For recording, **Video Director → Run video showcase** plays a clearly marked 9-second synthetic sequence: ordinary commentary, unique viewer votes, one replaced vote, and a `!leeroy` ATTACK result. The messages flow through the real parser and round engine. Use it for a polished Demo Mode segment, then show at least one short real Twitch-chat segment separately.
+
 ```powershell
 npm install
 npm run dev
