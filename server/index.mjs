@@ -11,7 +11,7 @@ const config = {
   clientId: process.env.TWITCH_CLIENT_ID,
   clientSecret: process.env.TWITCH_CLIENT_SECRET,
   redirectUri: process.env.TWITCH_REDIRECT_URI ?? 'http://localhost:5173/auth/twitch/callback',
-  port: Number(process.env.PORT ?? 8787),
+  port: Number(process.env.PORT ?? 8790),
 };
 const sessions = new Map();
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json; charset=utf-8' };
@@ -155,4 +155,10 @@ async function handle(req, res) {
   res.writeHead(200, { 'content-type': mime[extname(file)] ?? 'application/octet-stream' }); createReadStream(file).pipe(res);
 }
 
-createServer((req, res) => { handle(req, res).catch(() => json(res, 500, { error: 'Server error' })); }).listen(config.port, () => console.log(`UNIT 800 available at http://localhost:${config.port}`));
+const server = createServer((req, res) => { handle(req, res).catch(() => json(res, 500, { error: 'Server error' })); });
+server.on('error', (error) => {
+  if (error.code === 'EADDRINUSE') console.error(`UNIT 800 could not start: port ${config.port} is already in use. Change PORT in .env, then restart both npm run server and npm run dev.`);
+  else console.error('UNIT 800 could not start its local server.');
+  process.exitCode = 1;
+});
+server.listen(config.port, () => console.log(`UNIT 800 available at http://localhost:${config.port}`));

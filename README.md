@@ -22,7 +22,9 @@ Copy-Item .env.example .env
 npm run server
 ```
 
-Keep Vite (`npm run dev`) running on port 5173. The adapter runs privately on port 8787 and Vite proxies `/auth` and `/api` to it, so the registered redirect remains `http://localhost:5173/auth/twitch/callback`. Select **Connect Twitch** in the operator console and authorize only `user:read:chat`. The secret, access token, refresh token, and Twitch user ID never enter browser storage or source control.
+Keep Vite (`npm run dev`) running on port 5173. The adapter runs privately on port 8790 and Vite proxies `/auth` and `/api` to it, so the registered redirect remains `http://localhost:5173/auth/twitch/callback`. Select **Connect Twitch** in the operator console and authorize only `user:read:chat`. The secret, access token, refresh token, and Twitch user ID never enter browser storage or source control.
+
+If the adapter says its port is busy, change only `PORT` in `.env` to an unused local port, then restart both `npm run server` and `npm run dev`. Vite reads that same setting automatically.
 
 ```powershell
 npm test
