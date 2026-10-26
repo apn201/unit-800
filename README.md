@@ -8,6 +8,8 @@ UNIT 800 is an OBS-ready, deterministic Twitch performance engine. Chat uses ter
 
 This is a functional product, not a visual mockup. It includes the timed round state machine, parser, unique-voter replacement logic, deterministic consensus synthesis, `!leeroy`, outcomes, scoring, veto, a broadcast HUD, a separate operator console, and a confidential local OAuth/EventSub adapter for Twitch chat.
 
+The operator console persists only local settings and an aggregate round summary (no raw chat or viewer IDs). It also includes an expanded exact-match English catalog, named deterministic triggers (`!leeroy`, `!xyzzy`, `!sudo`, `!gg`, `!skillissue`), recent-modifier avoidance, live duration controls, and a broadcaster-vote toggle. The complete catalog remains deliberately undisclosed on the public HUD.
+
 ```powershell
 npm install
 npm run dev

@@ -80,7 +80,7 @@ class EventSubConnection {
     this.messageIds.add(id);
     if (this.messageIds.size > 500) this.messageIds.delete(this.messageIds.values().next().value);
     const event = message.payload.event;
-    publish(this.session, 'chat', { id, userId: event.chatter_user_id, displayName: event.chatter_user_name ?? event.chatter_user_login, text: event.message?.text ?? '', at: Date.now(), isBot: event.chatter_user_id === this.session.user.id });
+    publish(this.session, 'chat', { id, userId: event.chatter_user_id, displayName: event.chatter_user_name ?? event.chatter_user_login, text: event.message?.text ?? '', at: Date.now(), isBroadcaster: event.chatter_user_id === this.session.user.id });
   }
   async subscribe(socketId) {
     const response = await twitchFetch('https://api.twitch.tv/helix/eventsub/subscriptions', {
