@@ -18,5 +18,5 @@ h1 { font-size: clamp(50px, 10vw, 178px); line-height: .86; margin: 18px 0; lett
 .connection-copy { color: #be9486; font-size: 10px; letter-spacing: .06em; line-height: 1.5; }
 .settings { display: grid; gap: 8px; color: #ad918a; font-size: 10px; }.settings label { display: grid; grid-template-columns: 1fr 55px 25px; align-items: center; gap: 7px; }.settings input { padding: 6px; width: 100%; }.settings .checkbox { grid-template-columns: 18px 1fr; }.settings .checkbox input { width: 14px; }
 .hud-only { display: block; }.hud-only .hud { min-height: 100vh; }
-.overlay-transparent, .overlay-transparent .hud { background: transparent; }.overlay-transparent .hud::before { opacity: .05; }.overlay-transparent header, .overlay-transparent footer { border-color: rgba(158, 48, 48, .45); }
+html.unit800-transparent-page, body.unit800-transparent-page, .overlay-transparent, .overlay-transparent .hud { background: transparent !important; }.overlay-transparent .hud::before { opacity: .05; }.overlay-transparent header, .overlay-transparent footer { border-color: rgba(158, 48, 48, .45); }
 @media (max-width: 900px) { .app { grid-template-columns: 1fr; }.hud { min-height: 68vh; }.operator { border-left: 0; border-top: 1px solid #522323; }.hud-grid { grid-template-columns: 1fr; }.rail { display: none; } footer { font-size: 8px; } }

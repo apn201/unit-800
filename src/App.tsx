@@ -39,6 +39,12 @@ export default function App() {
   const isOperator = new URLSearchParams(window.location.search).get('view') !== 'hud';
   const transparentOverlay = !isOperator && new URLSearchParams(window.location.search).get('transparent') === '1';
 
+  useEffect(() => {
+    document.documentElement.classList.toggle('unit800-transparent-page', transparentOverlay);
+    document.body.classList.toggle('unit800-transparent-page', transparentOverlay);
+    return () => { document.documentElement.classList.remove('unit800-transparent-page'); document.body.classList.remove('unit800-transparent-page'); };
+  }, [transparentOverlay]);
+
   useEffect(() => { const timer = window.setInterval(() => { const tick = Date.now(); setNow(tick); dispatch({ type: 'TICK', now: tick }); }, 100); return () => window.clearInterval(timer); }, []);
   useEffect(() => { localStorage.setItem('unit800-settings', JSON.stringify({ commandWindowMs: session.commandWindowMs, executionMs: session.executionMs, vetoRechargeMs: session.vetoRechargeMs, allowBroadcasterVotes: session.allowBroadcasterVotes })); }, [session.commandWindowMs, session.executionMs, session.vetoRechargeMs, session.allowBroadcasterVotes]);
   useEffect(() => { localStorage.setItem('unit800-session-summary', JSON.stringify({ score: session.score, history: session.history })); }, [session.score, session.history]);
