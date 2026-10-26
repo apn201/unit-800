@@ -57,9 +57,10 @@ export default function App() {
   const phaseText = session.phase.replace('_', ' ');
   const directive = session.directive;
   const isOperator = new URLSearchParams(window.location.search).get('view') !== 'hud';
+  const transparentOverlay = !isOperator && new URLSearchParams(window.location.search).get('transparent') === '1';
   const liveLabel = twitch.status === 'connected' ? `TWITCH LIVE // ${twitch.user?.login?.toUpperCase()}` : twitch.authenticated ? `TWITCH ${twitch.status.toUpperCase()}` : 'DEMO LINK ACTIVE';
 
-  return <main className={isOperator ? 'app operator-app' : 'app hud-only'}>
+  return <main className={`${isOperator ? 'app operator-app' : 'app hud-only'}${transparentOverlay ? ' overlay-transparent' : ''}`}>
     <section className="hud" aria-label="UNIT 800 stream overlay">
       <header><span>UNIT 800 // REMOTE COMMAND INTERFACE</span><span className="status"><i /> {liveLabel}</span></header>
       <div className="hud-grid"><div className="rail">ROUND {String(session.round).padStart(2, '0')}<br />MODE: {twitch.status === 'connected' ? 'TWITCH' : 'DEMO'}<br />INPUT: {votes.length} UNIQUE</div>

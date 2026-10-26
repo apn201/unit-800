@@ -33,6 +33,15 @@ npm test
 npm run build
 ```
 
+## Stream and release runbooks
+
+- [OBS setup: transparent Browser Source over your game or camera](docs/OBS_SETUP.md)
+- [Devpost description and required-field kit](docs/DEVPOST_SUBMISSION.md)
+- [2:35 demo-video script](docs/DEMO_VIDEO_SCRIPT.md)
+- [Submission and deployment checklist](docs/RELEASE_CHECKLIST.md)
+
+For a hosted deployment, `Dockerfile` builds the client and serves it with the secure Node adapter. Set `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`, `TWITCH_REDIRECT_URI`, and the platform's `PORT` only as deployment secrets. Add the resulting exact HTTPS callback URL to Twitch Developer Console before connecting an account there.
+
 ## Twitch console setup
 
 1. Sign in at the [Twitch developer console](https://dev.twitch.tv/console/apps), choose **Register Your Application**, and name it `UNIT 800` (or your final name).

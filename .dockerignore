@@ -1,0 +1,6 @@
+node_modules
+dist
+.unit800-build
+.env
+.git
+*.log

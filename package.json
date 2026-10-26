@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "server": "node --env-file=.env server/index.mjs",
-    "start": "node --env-file=.env server/index.mjs",
+    "start": "node server/index.mjs",
     "build": "tsc -b && vite build",
     "test": "vitest run",
     "test:watch": "vitest"
@@ -17,6 +17,7 @@
     "react": "latest",
     "react-dom": "latest"
   },
+  "engines": { "node": ">=22.15.0" },
   "devDependencies": {
     "@types/react": "latest",
     "@types/react-dom": "latest",

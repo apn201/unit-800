@@ -19,7 +19,7 @@ const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 function configured() { return Boolean(config.clientId && config.clientSecret); }
 function random() { return randomBytes(32).toString('base64url'); }
 function readCookies(req) { return Object.fromEntries((req.headers.cookie ?? '').split(';').map((part) => part.trim().split('=').map(decodeURIComponent)).filter(([key]) => key)); }
-function cookie(name, value, extra = '') { return `${name}=${encodeURIComponent(value)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=1800${extra}`; }
+function cookie(name, value, extra = '') { return `${name}=${encodeURIComponent(value)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=1800${config.redirectUri.startsWith('https://') ? '; Secure' : ''}${extra}`; }
 function json(res, code, body) { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(body)); }
 function redirect(res, location, cookies = []) { res.writeHead(302, { location, 'set-cookie': cookies }); res.end(); }
 function same(a, b) { const aa = Buffer.from(a ?? ''); const bb = Buffer.from(b ?? ''); return aa.length === bb.length && timingSafeEqual(aa, bb); }
@@ -133,6 +133,7 @@ async function handle(req, res) {
   }
   if (url.pathname === '/auth/twitch/callback' && req.method === 'GET') return callback(req, res, url);
   if (url.pathname === '/api/twitch/status' && req.method === 'GET') return json(res, 200, publicStatus(session));
+  if (url.pathname === '/healthz' && req.method === 'GET') return json(res, 200, { ok: true });
   if (url.pathname === '/api/twitch/events' && req.method === 'GET') {
     if (!session) return json(res, 401, { error: 'Not connected' });
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache, no-transform', connection: 'keep-alive' });
