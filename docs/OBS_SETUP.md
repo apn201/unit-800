@@ -11,7 +11,7 @@ UNIT 800 has two pages: the private operator console and a stream-safe overlay. 
 5. Set width to `1920` and height to `1080`, then click **OK**. Put this source above the game/camera source in the Sources list.
 6. Open `http://localhost:5173` separately in your normal browser as the operator console. Do not add this page to OBS.
 
-The `transparent=1` flag removes UNIT 800’s black scene background; only the restrained red HUD is rendered over your content. OBS Browser Source already treats its browser canvas as transparent by default. Leave **Shutdown source when not visible** off for a smoother first live round.
+The `transparent=1` flag removes UNIT 800’s black scene background; only the restrained red HUD is rendered over your content. OBS Browser Source already treats its browser canvas as transparent by default. The authenticated operator page now publishes a read-only state stream to the overlay, so OBS and the operator always show the same active round. Leave **Shutdown source when not visible** off for a smoother first live round.
 
 ## Quick rehearsal
 

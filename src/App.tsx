@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { parseChatMessage } from './domain/parser';
 import { initialSession, reduceSession } from './domain/session';
 import type { ChatMessage } from './domain/parser';
+import type { Session } from './domain/types';
 
 const scenarios: Record<string, Array<[string, string, string]>> = {
   'Clear consensus': [['u1', 'Ari', '!attack'], ['u2', 'Bea', '!attack'], ['u3', 'Cai', '!attack'], ['u4', 'Dee', '!attack'], ['u5', 'Eli', '!attack'], ['u6', 'Fox', '!attack'], ['u7', 'Gia', '!attack'], ['u8', 'Hal', '!attack'], ['u9', 'Ian', '!attack'], ['u10', 'Jax', '!wait']],
@@ -11,6 +12,7 @@ const scenarios: Record<string, Array<[string, string, string]>> = {
 };
 
 interface TwitchStatus { configured: boolean; authenticated: boolean; status: 'connected' | 'connecting' | 'disconnected' | 'error'; user?: { login: string; id: string }; }
+interface OverlayState extends Pick<Session, 'phase' | 'deadline' | 'commandWindowMs' | 'directive' | 'result' | 'round' | 'score' | 'vetoes'> { voteCount: number; connection: TwitchStatus['status']; }
 function loadInitialSession() {
   const session = initialSession();
   try {
@@ -33,6 +35,9 @@ export default function App() {
   const [now, setNow] = useState(Date.now());
   const [manual, setManual] = useState('!attack');
   const [twitch, setTwitch] = useState<TwitchStatus>({ configured: false, authenticated: false, status: 'disconnected' });
+  const [overlay, setOverlay] = useState<OverlayState>();
+  const isOperator = new URLSearchParams(window.location.search).get('view') !== 'hud';
+  const transparentOverlay = !isOperator && new URLSearchParams(window.location.search).get('transparent') === '1';
 
   useEffect(() => { const timer = window.setInterval(() => { const tick = Date.now(); setNow(tick); dispatch({ type: 'TICK', now: tick }); }, 100); return () => window.clearInterval(timer); }, []);
   useEffect(() => { localStorage.setItem('unit800-settings', JSON.stringify({ commandWindowMs: session.commandWindowMs, executionMs: session.executionMs, vetoRechargeMs: session.vetoRechargeMs, allowBroadcasterVotes: session.allowBroadcasterVotes })); }, [session.commandWindowMs, session.executionMs, session.vetoRechargeMs, session.allowBroadcasterVotes]);
@@ -46,31 +51,40 @@ export default function App() {
     events.addEventListener('chat', (event) => submit(JSON.parse(event.data) as ChatMessage));
     return () => events.close();
   }, [submit, twitch.authenticated]);
-  const seconds = useMemo(() => countdown(session.deadline), [session.deadline, now]);
+  useEffect(() => {
+    if (isOperator) return;
+    fetch('/api/overlay/state').then((response) => response.json()).then((state) => state.phase && setOverlay(state as OverlayState)).catch(() => undefined);
+    const events = new EventSource('/api/overlay/events');
+    events.addEventListener('state', (event) => setOverlay(JSON.parse(event.data) as OverlayState));
+    return () => events.close();
+  }, [isOperator]);
+  const overlayPayload = useMemo<OverlayState>(() => ({ phase: session.phase, deadline: session.deadline, commandWindowMs: session.commandWindowMs, directive: session.directive, result: session.result, round: session.round, score: session.score, vetoes: session.vetoes, voteCount: Object.keys(session.votes).length, connection: twitch.status }), [session.phase, session.deadline, session.commandWindowMs, session.directive, session.result, session.round, session.score, session.vetoes, session.votes, twitch.status]);
+  useEffect(() => { if (isOperator) fetch('/api/overlay/state', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(overlayPayload) }).catch(() => undefined); }, [isOperator, overlayPayload]);
+  const display: OverlayState = isOperator ? overlayPayload : overlay ?? overlayPayload;
+  const seconds = useMemo(() => countdown(display.deadline), [display.deadline, now]);
   const votes = Object.values(session.votes);
-  const rate = session.score.attempted ? Math.round((session.score.executed / session.score.attempted) * 100) : 0;
+  const rate = display.score.attempted ? Math.round((display.score.executed / display.score.attempted) * 100) : 0;
   const runScenario = (name: string) => {
     const now = Date.now();
     if (session.phase === 'READY') dispatch({ type: 'START', now });
     scenarios[name].forEach(([userId, displayName, text], index) => submit({ id: `${name}-${index}`, userId, displayName, text, at: now + index }));
   };
   const phaseText = session.phase.replace('_', ' ');
-  const directive = session.directive;
-  const isOperator = new URLSearchParams(window.location.search).get('view') !== 'hud';
-  const transparentOverlay = !isOperator && new URLSearchParams(window.location.search).get('transparent') === '1';
-  const liveLabel = twitch.status === 'connected' ? `TWITCH LIVE // ${twitch.user?.login?.toUpperCase()}` : twitch.authenticated ? `TWITCH ${twitch.status.toUpperCase()}` : 'DEMO LINK ACTIVE';
+  const directive = display.directive;
+  const displayConnection = isOperator ? twitch.status : display.connection;
+  const liveLabel = displayConnection === 'connected' ? `TWITCH LIVE${isOperator && twitch.user ? ` // ${twitch.user.login.toUpperCase()}` : ''}` : displayConnection !== 'disconnected' ? `TWITCH ${displayConnection.toUpperCase()}` : 'DEMO LINK ACTIVE';
 
   return <main className={`${isOperator ? 'app operator-app' : 'app hud-only'}${transparentOverlay ? ' overlay-transparent' : ''}`}>
     <section className="hud" aria-label="UNIT 800 stream overlay">
       <header><span>UNIT 800 // REMOTE COMMAND INTERFACE</span><span className="status"><i /> {liveLabel}</span></header>
-      <div className="hud-grid"><div className="rail">ROUND {String(session.round).padStart(2, '0')}<br />MODE: {twitch.status === 'connected' ? 'TWITCH' : 'DEMO'}<br />INPUT: {votes.length} UNIQUE</div>
+      <div className="hud-grid"><div className="rail">ROUND {String(display.round).padStart(2, '0')}<br />MODE: {displayConnection === 'connected' ? 'TWITCH' : 'DEMO'}<br />INPUT: {isOperator ? votes.length : display.voteCount} UNIQUE</div>
         <div className="directive-area">
-          {session.phase === 'READY' && <><p className="eyebrow">AWAITING ORGANIC INPUT</p><h1>STANDBY</h1><p>CHAT COMMANDS THE OPERATOR.</p></>}
-          {session.phase === 'COMMAND_WINDOW' && <><p className="eyebrow">COMMAND WINDOW OPEN</p><h1>{seconds}</h1><p>CONSENSUS ACQUISITION IN PROGRESS</p><div className="progress"><b style={{ width: `${Math.min(100, ((session.commandWindowMs - Math.max(0, (session.deadline ?? now) - now)) / session.commandWindowMs) * 100)}%` }} /></div></>}
-          {session.phase === 'SYNTHESIS' && <><p className="eyebrow">VOTES FROZEN</p><h1 className="scan">ANALYSING</h1><p>DISSENT PROFILE COMPUTING</p></>}
-          {['EXECUTION', 'RESULT', 'PAUSED'].includes(session.phase) && directive && <><p className="eyebrow">{session.phase === 'RESULT' ? session.result?.outcome.replace('_', ' ') : 'DIRECTIVE ISSUED'}</p><h1>{directive.action}</h1><p className="modifier">{directive.modifier}</p><p className="consensus">{directive.consensusLabel}</p>{session.phase === 'EXECUTION' && <div className="execution-time">{seconds}s TO COMPLY</div>}{session.phase === 'RESULT' && <p className="comment">{session.result?.comment}</p>}{session.phase === 'PAUSED' && <p className="warning">SYSTEM PAUSED</p>}</>}
+          {display.phase === 'READY' && <><p className="eyebrow">AWAITING ORGANIC INPUT</p><h1>STANDBY</h1><p>CHAT COMMANDS THE OPERATOR.</p></>}
+          {display.phase === 'COMMAND_WINDOW' && <><p className="eyebrow">COMMAND WINDOW OPEN</p><h1>{seconds}</h1><p>CONSENSUS ACQUISITION IN PROGRESS</p><div className="progress"><b style={{ width: `${Math.min(100, ((display.commandWindowMs - Math.max(0, (display.deadline ?? now) - now)) / display.commandWindowMs) * 100)}%` }} /></div></>}
+          {display.phase === 'SYNTHESIS' && <><p className="eyebrow">VOTES FROZEN</p><h1 className="scan">ANALYSING</h1><p>DISSENT PROFILE COMPUTING</p></>}
+          {['EXECUTION', 'RESULT', 'PAUSED'].includes(display.phase) && directive && <><p className="eyebrow">{display.phase === 'RESULT' ? display.result?.outcome.replace('_', ' ') : 'DIRECTIVE ISSUED'}</p><h1>{directive.action}</h1><p className="modifier">{directive.modifier}</p><p className="consensus">{directive.consensusLabel}</p>{display.phase === 'EXECUTION' && <div className="execution-time">{seconds}s TO COMPLY</div>}{display.phase === 'RESULT' && <p className="comment">{display.result?.comment}</p>}{display.phase === 'PAUSED' && <p className="warning">SYSTEM PAUSED</p>}</>}
         </div>
-        <div className="rail right">SELF-REPORTED<br />COMPLIANCE {rate}%<br />STREAK {session.score.streak}<br />VETO {session.vetoes}/1</div>
+        <div className="rail right">SELF-REPORTED<br />COMPLIANCE {rate}%<br />STREAK {display.score.streak}<br />VETO {display.vetoes}/1</div>
       </div>
       <footer><span>NO RUNTIME AI // DETERMINISTIC CONSENSUS ENGINE</span><span>OBS SOURCE: /?view=hud</span></footer>
     </section>

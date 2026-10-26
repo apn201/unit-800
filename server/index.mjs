@@ -14,6 +14,8 @@ const config = {
   port: Number(process.env.PORT ?? 8790),
 };
 const sessions = new Map();
+let overlayState = null;
+const overlayListeners = new Set();
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json; charset=utf-8' };
 
 function configured() { return Boolean(config.clientId && config.clientSecret); }
@@ -27,6 +29,12 @@ function sessionFor(req) { const id = readCookies(req).unit800_session; return i
 function publicStatus(session) { return { configured: configured(), authenticated: Boolean(session), status: session?.connection?.status ?? 'disconnected', user: session?.user ? { login: session.user.login, id: session.user.id } : undefined }; }
 function publish(session, type, data) { for (const client of session.listeners) client.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`); }
 function updateStatus(session, status, reason) { session.connection.status = status; session.connection.reason = reason; publish(session, 'status', publicStatus(session)); }
+function publishOverlay() { for (const client of overlayListeners) client.write(`event: state\ndata: ${JSON.stringify(overlayState)}\n\n`); }
+async function readJson(req) {
+  let body = '';
+  for await (const chunk of req) { body += chunk; if (body.length > 20_000) throw new Error('Payload too large'); }
+  return JSON.parse(body);
+}
 
 async function twitchFetch(url, options = {}, session) {
   let response = await fetch(url, options);
@@ -134,6 +142,18 @@ async function handle(req, res) {
   if (url.pathname === '/auth/twitch/callback' && req.method === 'GET') return callback(req, res, url);
   if (url.pathname === '/api/twitch/status' && req.method === 'GET') return json(res, 200, publicStatus(session));
   if (url.pathname === '/healthz' && req.method === 'GET') return json(res, 200, { ok: true });
+  if (url.pathname === '/api/overlay/state' && req.method === 'GET') return json(res, 200, overlayState ?? { phase: 'READY' });
+  if (url.pathname === '/api/overlay/events' && req.method === 'GET') {
+    res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache, no-transform', connection: 'keep-alive' });
+    overlayListeners.add(res); if (overlayState) res.write(`event: state\ndata: ${JSON.stringify(overlayState)}\n\n`);
+    req.on('close', () => overlayListeners.delete(res)); return;
+  }
+  if (url.pathname === '/api/overlay/state' && req.method === 'POST') {
+    if (!session) return json(res, 401, { error: 'Operator authentication required' });
+    const candidate = await readJson(req);
+    if (!['READY', 'COMMAND_WINDOW', 'SYNTHESIS', 'EXECUTION', 'RESULT', 'PAUSED'].includes(candidate.phase)) return json(res, 400, { error: 'Invalid overlay state' });
+    overlayState = candidate; publishOverlay(); return json(res, 202, { ok: true });
+  }
   if (url.pathname === '/api/twitch/events' && req.method === 'GET') {
     if (!session) return json(res, 401, { error: 'Not connected' });
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache, no-transform', connection: 'keep-alive' });
